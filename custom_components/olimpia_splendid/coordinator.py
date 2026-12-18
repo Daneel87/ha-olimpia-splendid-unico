@@ -19,6 +19,9 @@ MAX_ATTEMPTS = 3
 RETRY_DELAYS = [3, 5]  # secondi tra tentativi
 COMMAND_GRACE_PERIOD = 5.0  # secondi: salta poll dopo un comando recente
 COALESCE_WINDOW = 2.0  # secondi: raggruppa service call ravvicinate (issue #12)
+# secondi: un cambio di stato visto entro questa finestra da un comando HA
+# (anche fallito) non viene segnalato come "senza comando utente"
+USER_ACTION_WINDOW = 60.0
 
 
 class OlimpiaCoordinator(DataUpdateCoordinator):
@@ -47,6 +50,7 @@ class OlimpiaCoordinator(DataUpdateCoordinator):
         self._last_known_power: bool | None = None
         self._last_known_status: dict | None = None
         self._last_command_time: float = 0
+        self._last_command_attempt: float = 0
         # Coalescing settaggi climate (issue #12)
         self._pending_batch: dict | None = None
         self._batch_future: asyncio.Future | None = None
@@ -156,14 +160,18 @@ class OlimpiaCoordinator(DataUpdateCoordinator):
                         "Device scheduler is active — this may cause "
                         "unexpected HVAC mode changes"
                     )
-                # Traccia cambi di modo non richiesti dall'utente
+                # Traccia cambi non richiesti dall'utente. I tracker vengono
+                # riallineati anche dopo ogni comando HA (_track_commanded_state),
+                # quindi qui si vedono solo i cambi esterni a HA
+                since_cmd = _time.monotonic() - self._last_command_attempt
+                outside_ha = since_cmd > USER_ACTION_WINDOW
                 new_mode = status.get("mode")
                 if (
                     self._last_known_mode is not None
                     and new_mode is not None
                     and new_mode != self._last_known_mode
+                    and outside_ha
                 ):
-                    since_cmd = _time.monotonic() - self._last_command_time
                     _LOGGER.warning(
                         "HVAC mode changed without user command: "
                         "%s -> %s (%.1fs since last command, "
@@ -179,11 +187,10 @@ class OlimpiaCoordinator(DataUpdateCoordinator):
                     and new_power is not None
                     and new_power != self._last_known_power
                 ):
-                    since_cmd = _time.monotonic() - self._last_command_time
                     raw_hex = ""
                     if hasattr(client, '_last_clima_raw'):
                         raw_hex = client._last_clima_raw.hex() if client._last_clima_raw else ""
-                    if new_power and since_cmd > COMMAND_GRACE_PERIOD:
+                    if new_power and outside_ha:
                         _LOGGER.warning(
                             "PHANTOM POWER ON: device turned ON without user "
                             "command (%.1fs since last cmd, scheduler=%s, "
@@ -193,7 +200,7 @@ class OlimpiaCoordinator(DataUpdateCoordinator):
                             status.get("mode"), raw_hex,
                             self._last_known_status, status,
                         )
-                    elif not new_power and since_cmd > COMMAND_GRACE_PERIOD:
+                    elif not new_power and outside_ha:
                         _LOGGER.warning(
                             "Device turned OFF without user command "
                             "(%.1fs since last cmd, scheduler=%s, "
@@ -233,12 +240,34 @@ class OlimpiaCoordinator(DataUpdateCoordinator):
             _LOGGER.warning("Command %s failed: %s", method_name, err)
             return False
 
+    def _track_commanded_state(
+        self, client: OlimpiaClient, intended_power: bool | None = None
+    ) -> None:
+        """Riallinea i tracker allo stato del device dopo un comando HA.
+
+        Senza questo il poll successivo scambia il cambio voluto per uno
+        "senza comando utente" (falso PHANTOM POWER ON) e, dopo uno
+        spegnimento da HA, _last_known_power resta True: il poll senza
+        0x61 ripiega su get_status_safe() e manda GET_ROOM_TEMP al device
+        spento, proprio ciò che può accenderlo da solo.
+        Chiamato con _tcp_lock acquisito.
+        """
+        ce = client._last_clima_event
+        if ce:
+            self._last_known_power = ce.get("power")
+            self._last_known_mode = ce.get("mode")
+            self._last_known_status = dict(ce)
+        if intended_power is not None:
+            self._last_known_power = intended_power
+
     def _sync_command(self, method_name: str, *args) -> bool:
         with self._tcp_lock:
+            self._last_command_attempt = _time.monotonic()
             client = self._connect_and_auth(for_command=True)
             try:
                 method = getattr(client, method_name)
                 result = method(*args)
+                self._track_commanded_state(client)
                 self._last_command_time = _time.monotonic()
                 _LOGGER.debug("Command %s(%s) -> %s", method_name, args, result)
                 if result and client._last_clima_event:
@@ -305,6 +334,7 @@ class OlimpiaCoordinator(DataUpdateCoordinator):
 
     def _sync_apply_batch(self, batch: dict) -> tuple:
         with self._tcp_lock:
+            self._last_command_attempt = _time.monotonic()
             client = self._connect_and_auth(for_command=True)
             try:
                 if batch.get("power") is False:
@@ -325,6 +355,11 @@ class OlimpiaCoordinator(DataUpdateCoordinator):
                     dict(client._last_clima_event)
                     if client._last_clima_event else None
                 )
+                # A comando riuscito vale lo stato richiesto per il power
+                self._track_commanded_state(
+                    client, batch.get("power") if ok else None
+                )
+                self._last_command_attempt = _time.monotonic()
                 if ok:
                     self._last_command_time = _time.monotonic()
                 else:
