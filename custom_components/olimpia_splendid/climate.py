@@ -28,6 +28,11 @@ from .olimpia.enums import Mode, Fan
 
 _LOGGER = logging.getLogger(__name__)
 
+# HA 2026.11 ha rinominato le proprietà di temperatura con prefisso native_:
+# i vecchi nomi loggano un warning e verranno rimossi in 2027.11.
+# Sulle versioni precedenti esistono solo i vecchi nomi.
+_HAS_NATIVE_TEMP = hasattr(ClimateEntity, "native_current_temperature")
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -44,7 +49,10 @@ class OlimpiaClimateEntity(CoordinatorEntity[OlimpiaCoordinator], ClimateEntity)
 
     _attr_has_entity_name = True
     _attr_name = None
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    if _HAS_NATIVE_TEMP:
+        _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+    else:
+        _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_hvac_modes = [
         HVACMode.OFF,
         HVACMode.HEAT,
@@ -90,12 +98,16 @@ class OlimpiaClimateEntity(CoordinatorEntity[OlimpiaCoordinator], ClimateEntity)
         return MODE_DEVICE_TO_HA.get(mode, HVACMode.AUTO)
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         return self._data.get("room_temp")
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         return self._data.get("set_temp")
+
+    if not _HAS_NATIVE_TEMP:
+        current_temperature = native_current_temperature
+        target_temperature = native_target_temperature
 
     @property
     def fan_mode(self) -> str | None:
