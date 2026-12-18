@@ -445,6 +445,8 @@ class OlimpiaClient:
         # Byte 0: bit0=power (i()), bit7=scheduler (h()) — confermato da DetailActivity UI
         power = bool(data[0] & 0x01)
         scheduler = bool(data[0] & 0x80)
+        # Bit 1-6 = codice allarme, 0 = nessuno (S.a.b(), mostrato da AlarmWidget)
+        alarm = (data[0] & 0x7F) >> 1
         # Bytes 1-2=set_temp (c()), 3-4=room_temp (g()) — confermato da GET_ROOM_TEMP match
         set_temp = be_to_short(data[1:3]) / 10.0
         room_temp = be_to_short(data[3:5]) / 10.0
@@ -454,12 +456,13 @@ class OlimpiaClient:
         event = {
             'power': power, 'scheduler': scheduler,
             'set_temp': set_temp, 'room_temp': room_temp,
-            'mode': mode, 'fan': fan, 'flap': flap,
+            'mode': mode, 'fan': fan, 'flap': flap, 'alarm': alarm,
         }
         self._last_clima_event = event
         self._last_clima_raw = bytes(data)
         self._log(f"  ClimaStateEvent: power={power} set={set_temp}C "
-                  f"room={room_temp}C mode={mode} fan={fan} flap={flap}")
+                  f"room={room_temp}C mode={mode} fan={fan} flap={flap} "
+                  f"alarm={alarm}")
         for cb in self._event_callbacks:
             try:
                 cb(event)
@@ -1124,7 +1127,7 @@ class OlimpiaClient:
             return {
                 'power': ce.get('power'), 'mode': ce.get('mode'),
                 'fan': ce.get('fan'), 'set_temp': ce.get('set_temp'),
-                'room_temp': ce.get('room_temp'),
+                'room_temp': ce.get('room_temp'), 'alarm': ce.get('alarm'),
                 'buzzer': None, 'from_cache': True,
             }
 

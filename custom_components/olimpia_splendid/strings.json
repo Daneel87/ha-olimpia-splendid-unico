@@ -52,5 +52,47 @@
       "already_configured": "Device already configured",
       "ble_pairing_failed": "BLE pairing failed. Check the device is in pairing mode and try again."
     }
+  },
+  "entity": {
+    "sensor": {
+      "alarm": {
+        "name": "Alarm",
+        "state": {
+          "none": "No alarm",
+          "outdoor_temp_sensor_fault": "Outdoor temperature sensor fault",
+          "outdoor_coil_temp_sensor_fault": "Outdoor heat exchanger temperature sensor fault",
+          "discharge_temp_sensor_fault": "Discharge temperature sensor fault",
+          "phase_current_protection": "Phase current protection",
+          "ipm_communication_error": "IPM communication trouble",
+          "overcurrent": "Overcurrent",
+          "compressor_no_load": "Compressor output no load",
+          "dc_voltage_out_of_range": "Over/under DC voltage",
+          "current_sensor_fault": "Current sensor trouble",
+          "outdoor_coil_temp_too_high": "Outdoor heat exchanger temperature too high",
+          "ipm_protection": "IPM protection",
+          "ipm_eeprom_error": "IPM EEPROM reading error",
+          "discharge_temp_too_high": "Discharge temperature too high",
+          "room_temp_sensor_fault": "Room temperature sensor fault",
+          "indoor_coil_temp_sensor_fault": "Indoor heat exchanger temperature sensor fault",
+          "indoor_coil_temp_too_low": "Indoor heat exchanger temperature too low",
+          "indoor_coil_temp_too_high": "Indoor heat exchanger temperature too high",
+          "mains_voltage_alarm": "Mains voltage alarm",
+          "indoor_fan_malfunction": "Indoor fan malfunction",
+          "condensate_max_level": "Condensate at maximum level",
+          "idu_eeprom_error": "Indoor unit EEPROM reading error",
+          "heat_exchanger_temp_alarm": "Heat exchanger temperature alarm",
+          "enable_input_open": "Enable input open",
+          "condensate_pump_warning": "Condensate pump warning",
+          "dirty_filter": "Dirty filter",
+          "cloud_communication_error": "Unit to cloud server communication error",
+          "other": "Unknown alarm"
+        },
+        "state_attributes": {
+          "code": {
+            "name": "Code"
+          }
+        }
+      }
+    }
   }
 }

@@ -139,6 +139,18 @@ class OlimpiaCoordinator(DataUpdateCoordinator):
                     status = dict(self.data)
                 else:
                     status = client.get_status_safe()
+                # Senza ClimaStateEvent (fallback GET individuali) il codice
+                # allarme non è disponibile: mantieni l'ultimo noto
+                if status.get("alarm") is None and self.data:
+                    status["alarm"] = self.data.get("alarm")
+                new_alarm = status.get("alarm")
+                old_alarm = (self.data or {}).get("alarm")
+                if new_alarm is not None and new_alarm != old_alarm and (
+                    new_alarm or old_alarm
+                ):
+                    _LOGGER.warning(
+                        "Device alarm code changed: %s -> %s", old_alarm, new_alarm
+                    )
                 if status.get("scheduler"):
                     _LOGGER.warning(
                         "Device scheduler is active — this may cause "

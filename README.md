@@ -16,6 +16,7 @@ Custom [Home Assistant](https://www.home-assistant.io/) integration for **Olimpi
 - **Target temperature** control
 - **Room temperature** reading
 - **Scheduler** switch entity
+- **Alarm** reporting, as shown in the official app: an `Alarm` diagnostic sensor (alarm description, numeric `code` attribute, e.g. dirty filter or condensate at max level) and a `Problem` binary sensor for automations
 - **Local polling** (30s) with automatic reconnect and keepalive
 - **BLE setup flow**: scan, ECDH pairing, WiFi provisioning — all from the HA config UI
 - **Manual IP** setup with credential paste or file import

@@ -52,5 +52,47 @@
       "already_configured": "Dispositivo gia' configurato",
       "ble_pairing_failed": "Pairing BLE fallito. Verifica che il dispositivo sia in modalita' pairing e riprova."
     }
+  },
+  "entity": {
+    "sensor": {
+      "alarm": {
+        "name": "Allarme",
+        "state": {
+          "none": "Nessun allarme",
+          "outdoor_temp_sensor_fault": "Guasto sensore temperatura esterna",
+          "outdoor_coil_temp_sensor_fault": "Guasto sensore temperatura scambiatore esterno",
+          "discharge_temp_sensor_fault": "Guasto sensore temperatura mandata compressore",
+          "phase_current_protection": "Protezione corrente compressore",
+          "ipm_communication_error": "Allarme comunicazione IPM",
+          "overcurrent": "Allarme sovracorrente",
+          "compressor_no_load": "Compressore non collegato",
+          "dc_voltage_out_of_range": "Tensione IPM non corretta",
+          "current_sensor_fault": "Allarme sensore corrente",
+          "outdoor_coil_temp_too_high": "Sovratemperatura scambiatore esterno",
+          "ipm_protection": "Allarme protezione IPM",
+          "ipm_eeprom_error": "Errore EEPROM IPM",
+          "discharge_temp_too_high": "Sovratemperatura mandata compressore",
+          "room_temp_sensor_fault": "Guasto sensore temperatura ambiente",
+          "indoor_coil_temp_sensor_fault": "Guasto sensore temperatura scambiatore interno",
+          "indoor_coil_temp_too_low": "Bassa temperatura scambiatore interno",
+          "indoor_coil_temp_too_high": "Sovratemperatura scambiatore interno",
+          "mains_voltage_alarm": "Allarme tensione alimentazione",
+          "indoor_fan_malfunction": "Malfunzionamento ventilatore interno",
+          "condensate_max_level": "Massimo livello acqua condensa",
+          "idu_eeprom_error": "Errore EEPROM unità interna",
+          "heat_exchanger_temp_alarm": "Temperatura scambiatore insufficiente",
+          "enable_input_open": "Contatto abilitazione aperto",
+          "condensate_pump_warning": "Allarme funzionamento continuo pompa",
+          "dirty_filter": "Filtro sporco",
+          "cloud_communication_error": "Errore comunicazione climatizzatore - server cloud",
+          "other": "Allarme sconosciuto"
+        },
+        "state_attributes": {
+          "code": {
+            "name": "Codice"
+          }
+        }
+      }
+    }
   }
 }
